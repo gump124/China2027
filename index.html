@@ -223,6 +223,18 @@ details.hotel[open] .chev{transform:rotate(225deg);margin:4px 4px 0 0}
 }
 @media (max-width: 640px){ .mapbox{aspect-ratio:3/4} }
 @media (prefers-reduced-motion: reduce){ .seg,.mk rect,.pop{transition:none} }
+/* fit everything to the window */
+html,body{height:100%}
+body{overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;padding-top:12px;padding-bottom:10px}
+header{flex:0 0 auto;margin-bottom:10px}
+.layout{flex:1 1 auto;min-height:0;display:flex}
+.mapcol{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.mapbox{flex:1 1 auto;min-height:180px;aspect-ratio:auto!important}
+.days{flex:0 0 auto}
+.stepper{flex:0 0 auto}
+@media (max-width:640px){h1{font-size:1.35rem}.sub{font-size:.82rem;margin-top:2px}.legend{font-size:.75rem;gap:10px}.days{flex-wrap:nowrap;padding:10px 6px 8px}.stepper{font-size:.78rem;gap:6px}.stepper>span:not(.dlegend){display:none}.dlegend{gap:2px 8px}}
+@media (max-height:520px){.sub,.dlegend{display:none}}
 </style>
 </head>
 <body>
