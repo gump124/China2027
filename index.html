@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>China trip, spring 2027</title>
+<meta name="claude:search" content="An interactive map itinerary for a family trip to China in March 2027, from Vancouver through Xiamen, Hangzhou, Shanghai, Zhangjiajie, Neijiang, Zigong and Chengdu. Tap a day or a numbered stop to see flights, trains, hotels and times. Drawn as a pale hand-made map with red seal-style markers. Also a travel planner, trip map or day-by-day route.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F8F5; --panel:#FFFFFF; --ink:#1E2A33; --muted:#5D6B72; --line:#D7DFDC;
+  --sea:#D3E3E8; --land:#ECEFE4; --coast:#A9BCB6; --river:#9DC0CE; --region:#93A39C;
+  --seal:#B8322B; --seal-ink:#FFFFFF; --flight:#0A66FF; --train:#1A1A1A; --road:#D11F8F;
+  --chip:#EEF2EF; --chip-on:#1E2A33; --chip-on-ink:#FFFFFF; --flag:#FBEDEA;
+  --halo:#ECEFE4;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141B1F; --panel:#1B2429; --ink:#E4EAE7; --muted:#9AA8AE; --line:#2C383E;
+    --sea:#13232B; --land:#202B2A; --coast:#3E5452; --river:#2F5566; --region:#6E807A;
+    --seal:#D6493F; --seal-ink:#FFFFFF; --flight:#5AA2FF; --train:#F2F2F2; --road:#FF5FC0;
+    --chip:#232E33; --chip-on:#E4EAE7; --chip-on-ink:#141B1F; --flag:#3A2523;
+    --halo:#202B2A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141B1F; --panel:#1B2429; --ink:#E4EAE7; --muted:#9AA8AE; --line:#2C383E;
+  --sea:#13232B; --land:#202B2A; --coast:#3E5452; --river:#2F5566; --region:#6E807A;
+  --seal:#D6493F; --seal-ink:#FFFFFF; --flight:#5AA2FF; --train:#F2F2F2; --road:#FF5FC0;
+  --chip:#232E33; --chip-on:#E4EAE7; --chip-on-ink:#141B1F; --flag:#3A2523;
+  --halo:#202B2A;
+  color-scheme: dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 Figtree,"Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+
+.wrap{max-width:1280px;margin:0 auto;padding:20px 20px 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+h1{font:600 clamp(1.6rem,3.2vw,2.3rem)/1.1 Spectral,Georgia,serif;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:28px;height:8px}
+
+.layout{display:block}
+.mapcol{min-width:0}
+.mapbox{position:relative;background:var(--sea);border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:993/600}
+#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#map.grabbing{cursor:grabbing}
+.mapbtns{position:absolute;left:10px;top:10px;display:flex;gap:6px;z-index:6}
+.mapbtn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.mapbtn:hover{border-color:var(--muted)}
+.zoombtns{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoombtns .mapbtn{width:36px;height:36px;padding:0;font-size:1.2rem;line-height:1}
+.pop.live{transition:none}
+.links{list-style:none;margin:0;padding:0}
+.links li{margin:0 0 6px}
+.links a,.hotel a{color:var(--flight);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.links small{display:block;color:var(--muted)}
+.hotel a{font-size:.85rem;display:inline-block;margin-top:4px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.photos.mini{grid-template-columns:repeat(4,1fr);margin-top:8px}
+.photos .empty,.photos .msg{grid-column:1/-1;color:var(--muted);font-size:.85rem;margin:0}
+.ph{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--chip)}
+.ph button.open{all:unset;display:block;width:100%;height:100%;cursor:zoom-in}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .del{position:absolute;right:4px;top:4px;border:0;border-radius:6px;background:rgba(20,27,31,.72);color:#fff;font-size:.75rem;padding:2px 6px;cursor:pointer}
+.ph .del.sure{background:var(--seal)}
+.addph{grid-column:1/-1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--muted);border-radius:8px;padding:8px;cursor:pointer;font-size:.9rem;color:var(--ink)}
+.addph input{position:absolute;width:1px;height:1px;opacity:0}
+.addph:focus-within{outline:2px solid var(--seal);outline-offset:2px}
+.lightbox{position:fixed;inset:0;background:rgba(10,14,16,.86);display:flex;align-items:center;justify-content:center;z-index:20;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.lightbox[hidden]{display:none}
+.lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+.lightbox button{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));border:0;border-radius:8px;background:#fff;color:#141B1F;width:36px;height:36px;font-size:1.2rem;cursor:pointer}
+
+.days{display:flex;flex-wrap:wrap;gap:8px;overflow-x:auto;padding:14px 10px 12px;scrollbar-width:thin}
+.day{flex:0 0 auto;border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:6px 10px;min-width:58px;text-align:center;cursor:pointer;line-height:1.15}
+.day b{display:block;font-weight:600;font-size:.95rem}
+.day small{color:var(--muted);font-size:.75rem}
+.day.parents{border-style:dashed;background:transparent}
+.day[aria-pressed="true"]{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 5.5px rgba(30,42,51,.6),0 0 16px 6px rgba(30,42,51,.22)}
+.daysep{flex:0 0 1px;background:var(--line);margin:4px 2px}
+.stepper{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.85rem}
+.stepper button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 12px;cursor:pointer}
+.stepper button:disabled{opacity:.4;cursor:default}
+
+.pop{position:absolute;left:10px;top:10px;width:340px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,25,30,.22);z-index:3;transition:left .45s ease,top .45s ease}
+.pop[hidden]{display:none}
+.pop.sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;max-height:54%;transition:none}
+.pop.arrow::before{content:"";position:absolute;left:-7px;top:var(--ay);width:12px;height:12px;background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+.panel{overflow:auto;min-height:0;flex:1 1 auto;padding:16px 16px 18px;border-radius:12px}
+.panel h2{padding-right:34px}
+.x{position:absolute;right:8px;top:8px;width:30px;height:30px;border:0;border-radius:8px;background:var(--chip);cursor:pointer;font-size:1.2rem;line-height:1;z-index:1}
+.panel h2{font:600 1.45rem/1.2 Spectral,Georgia,serif;margin:0}
+.panel .zh{color:var(--muted);font-size:.95rem;margin-left:6px;font-weight:400}
+.panel .when{color:var(--muted);margin:4px 0 14px}
+.panel h3{font:600 .95rem/1.3 Figtree,sans-serif;margin:18px 0 8px;color:var(--muted)}
+.panel p{margin:0 0 10px;max-width:60ch}
+.events{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:4px}
+.events li{position:relative;padding:0 0 12px 16px}
+.events li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--muted)}
+.events li.flag::before{border-color:var(--seal);background:var(--seal)}
+.events .t{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+.events li.flag .txt{background:var(--flag);border-radius:6px;padding:2px 6px;margin-left:-6px;display:inline-block}
+.mode{display:inline-block;font-size:.75rem;font-weight:600;border-radius:5px;padding:1px 6px;margin-right:6px;color:#fff;vertical-align:1px}
+.mode.flight{background:var(--flight)} .mode.train{background:var(--train)} .mode.road{background:var(--road)}
+:root[data-theme="dark"] .mode{color:#141B1F}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mode{color:#141B1F}}
+.hotel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.hotel .bed{flex:0 0 auto;width:28px;height:28px;border-radius:7px;background:var(--chip);display:grid;place-items:center}
+.hotel b{display:block}
+.hotel small{color:var(--muted)}
+.linkrow{display:flex;flex-wrap:wrap;gap:6px}
+.linkrow button{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:4px 9px;font-size:.85rem;cursor:pointer}
+.linkrow button:hover{border-color:var(--muted)}
+.linkrow.gal a{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:4px 9px;font-size:.85rem;color:var(--ink);text-decoration:none}
+.linkrow.gal a:hover{border-color:var(--muted)}
+.stoplist{list-style:none;margin:0;padding:0}
+.stoplist li{margin:0}
+.stoplist button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 2px;cursor:pointer;align-items:center}
+.stoplist li:first-child button{border-top:0}
+.stoplist button:hover .nm{text-decoration:underline}
+.seal{flex:0 0 auto;width:24px;height:24px;border-radius:4px;background:var(--seal);color:var(--seal-ink);display:grid;place-items:center;font:600 .8rem/1 Spectral,serif}
+.stoplist .meta{color:var(--muted);font-size:.85rem;display:block}
+.note{color:var(--muted);font-size:.85rem;margin-top:14px}
+
+/* map svg */
+.land{fill:var(--land);stroke:var(--coast);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.river{fill:none;stroke:var(--river);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.region{fill:var(--region);font-family:Spectral,Georgia,serif;font-style:italic;letter-spacing:.04em}
+.seg{fill:none;stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linecap:round;opacity:0;transition:opacity .25s,stroke-width .25s}
+.seg.flight{stroke:var(--flight);stroke-dasharray:7 6}
+.seg.train{stroke:var(--train)}
+.seg.road{stroke:var(--road);stroke-dasharray:1 5;stroke-width:3}
+.dim .seg{opacity:0}
+.dim .seg.on{opacity:1;stroke-width:3.6}
+.dim .seg.road.on{stroke-width:4.4}
+.mk{cursor:pointer}
+.mk rect{fill:var(--panel);stroke:var(--seal);stroke-width:1.6;transition:fill .2s}
+.mk text.n{fill:var(--seal);font:600 12px Spectral,serif;text-anchor:middle;dominant-baseline:central}
+.mk text.lb{fill:var(--ink);font:600 13px Figtree,sans-serif;paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round}
+.mk text.lz{fill:var(--muted);font:400 11px Figtree,sans-serif;paint-order:stroke;stroke:var(--halo);stroke-width:4px}
+.mk.on rect{fill:var(--seal)}
+.itin{position:fixed;inset:0;z-index:30;background:rgba(10,14,16,.55);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.itin[hidden]{display:none}
+.itin-box{position:relative;background:var(--panel);color:var(--ink);border-radius:14px;max-width:720px;width:100%;padding:22px 24px 26px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.itin-box h2{font:600 1.6rem/1.2 Spectral,Georgia,serif;margin:0 40px 4px 0}
+.itin-box .when{color:var(--muted);margin:0 0 14px}
+.iday{border-top:1px solid var(--line);padding:12px 0 6px}
+.iday h3{font:600 1.05rem/1.3 Figtree,sans-serif;margin:0 0 6px;display:flex;gap:12px;align-items:baseline}
+.idate{flex:0 0 76px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.iday ul{list-style:none;margin:0;padding:0 0 0 88px}
+.iday li{display:flex;gap:10px;margin:0 0 4px;max-width:62ch}
+.iday li .it{flex:0 0 92px;font-weight:600;font-variant-numeric:tabular-nums}
+.iday li.flag span:last-child{background:var(--flag);border-radius:5px;padding:0 5px}
+.inight{margin:4px 0 0 88px;color:var(--muted);font-size:.92rem}
+@media (max-width:560px){.iday h3{flex-direction:column;gap:0}.idate{flex:none}.iday ul,.inight{padding-left:0;margin-left:0}.iday li{flex-direction:column;gap:0}.iday li .it{flex:none}}
+@media print{body:has(.itin:not([hidden])) .wrap{display:none}.itin{position:static;background:none;padding:0}.itin-box{box-shadow:none;max-width:none}.itin .x{display:none}}
+.durlab{opacity:0;pointer-events:none;transition:opacity .25s}
+.durlab.on{opacity:1}
+.durlab rect{fill:var(--panel);stroke-width:1.6}
+.durlab.flight rect{stroke:var(--flight)}
+.durlab.train rect{stroke:var(--train)}
+.durlab.road rect{stroke:var(--road)}
+.durlab text{fill:var(--ink);font:600 11px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central}
+.mk rect.sqr{stroke:rgba(30,42,51,.45);stroke-width:1.4}
+.mk text.n,.mk.on text.n{fill:#1E2A33}
+.mk.on rect.sqr{stroke:var(--seal);stroke-width:2.4;filter:drop-shadow(0 0 4px rgba(184,50,43,.85))}
+.day.tinted{color:#1E2A33;border-color:transparent}
+.day.tinted small{color:#3D4A52}
+.day.tinted[aria-pressed="true"]{color:#1E2A33}
+.day:not(.tinted){background:#D5DBDF;color:#1E2A33;border-color:transparent}
+.day:not(.tinted) small{color:#3D4A52}
+.day.tinted[aria-pressed="true"] small{color:#3D4A52;opacity:1}
+.day.travel,.day.tinted.travel,.day.tinted.travel[aria-pressed="true"]{border-bottom:4px solid #E2AE1C}
+.day{position:relative}
+.pk,.pkl{width:17px;height:17px;border-radius:50%;background:var(--seal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='8' width='18' height='12' rx='2'/%3E%3Cpath d='M9 8V5h6v3'/%3E%3C/svg%3E") center/11px no-repeat}
+.pk{position:absolute;top:-6px;right:-5px;width:15px;height:15px;background-size:9px;box-shadow:0 0 0 2px var(--paper)}
+.pkl{display:inline-block;width:15px;height:15px;background-size:10px}
+.stepper{flex-wrap:wrap}
+.dlegend{margin-left:auto;display:inline-flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.dlegend span{display:inline-flex;align-items:center;gap:5px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px}
+details.hotel{display:block;padding:0}
+details.hotel summary{display:flex;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;list-style:none;border-radius:10px}
+details.hotel summary::-webkit-details-marker{display:none}
+details.hotel summary:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+.hn{flex:1;min-width:0}
+.hn b{display:block;font-weight:600}
+.hn small{display:block}
+.chev{flex:0 0 auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
+details.hotel[open] .chev{transform:rotate(225deg);margin:4px 4px 0 0}
+.hd{padding:0 12px 10px 50px}
+.hd small{display:block}
+.lead{stroke:var(--seal);stroke-width:1.2;vector-effect:non-scaling-stroke;opacity:.75}
+.leaddot{fill:var(--seal)}
+.mk rect.nb,.mk.on rect.nb{fill:#1E2A33;stroke:#fff;stroke-width:1}
+.mk text.nbt{fill:#fff;font:700 8px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central}
+.mk.on text.n{fill:#1E2A33}
+.dim .mk:not(.on){opacity:.55}
+.mk:focus-visible rect{stroke-width:3}
+.mk:focus{outline:none}
+.yvr rect{fill:var(--panel);stroke:var(--flight)}
+.yvr text.lb{fill:var(--flight)}
+.yvr.on rect{fill:var(--flight)}
+.yvr.on text.lb{fill:var(--ink)}
+
+@media (max-width: 900px){
+  .mapbox{aspect-ratio:4/3}
+}
+@media (max-width: 520px){
+  .days{flex-wrap:nowrap}
+  .wrap{padding:14px 12px 22px}
+}
+@media (max-width: 640px){ .mapbox{aspect-ratio:3/4} }
+@media (prefers-reduced-motion: reduce){ .seg,.mk rect,.pop{transition:none} }
+</style>
+</head>
+<body>
+<div class="itin" id="itin" hidden role="dialog" aria-modal="true" aria-label="Text itinerary"><div class="itin-box"><button class="x" id="itinClose" aria-label="Close itinerary">×</button><div id="itinBody"></div></div></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>China trip, spring 2027</h1>
+      <p class="sub">Yang family, Sun 3-14 to Thu 3-25. Tap a day or a stop. Pinch, scroll or drag to move around the map.</p>
+    </div>
+    <div class="legend" aria-label="Map legend">
+      <span><svg viewBox="0 0 28 8"><line x1="1" y1="4" x2="27" y2="4" stroke="var(--flight)" stroke-width="2.2" stroke-dasharray="5 4"/></svg>Flight</span>
+      <span><svg viewBox="0 0 28 8"><line x1="1" y1="4" x2="27" y2="4" stroke="var(--train)" stroke-width="2.2"/></svg>High-speed train</span>
+      <span><svg viewBox="0 0 28 8"><line x1="1" y1="4" x2="27" y2="4" stroke="var(--road)" stroke-width="3" stroke-dasharray="1 4" stroke-linecap="round"/></svg>Taxi or minibus</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="mapcol">
+      <div class="mapbox">
+        <svg id="map" role="img" aria-label="Map of the trip route across China"></svg>
+        <div class="mapbtns"><button class="mapbtn" id="btnTrip">Whole trip</button><button class="mapbtn" id="btnText">Text itinerary</button></div>
+        <div class="zoombtns"><button class="mapbtn" id="zin" aria-label="Zoom in">+</button><button class="mapbtn" id="zout" aria-label="Zoom out">−</button></div>
+        <div class="pop" id="pop" role="dialog" aria-label="Plan details" aria-live="polite"><button class="x" id="popClose" aria-label="Close">×</button><div class="panel" id="panel"></div></div>
+      </div>
+      <div class="days" id="days" role="toolbar" aria-label="Days"></div>
+      <div class="stepper">
+        <button id="prev" aria-label="Previous day">Previous</button>
+        <button id="next" aria-label="Next day">Next</button>
+        <span>or use the arrow keys</span>
+        <span class="dlegend" id="dlegend"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+const S=50, CX=0.883, W=993, H=600;
+const P0=(lon,lat)=>[(lon-102)*CX*S,(33.5-lat)*S];
+/* not to scale: spread out the stop clusters so short drives and trains show */
+const WARP=[[104.76,29.74,55,2.0],[110.52,29.22,38,2.1],[120.6,30.57,45,1.5]].map(([lo,la,s,a])=>{const [x,y]=P0(lo,la);return {x,y,s,a};});
+const P=(lon,lat)=>{const [x,y]=P0(lon,lat);let dx=0,dy=0;for(const c of WARP){const ux=x-c.x,uy=y-c.y,f=c.a*Math.exp(-(ux*ux+uy*uy)/(2*c.s*c.s));dx+=ux*f;dy+=uy*f;}return [x+dx,y+dy];};
+const dens=a=>{const o=[];for(let i=0;i<a.length;i++){const p=a[i],q=a[i+1];o.push(p);if(q){const n=Math.min(60,Math.ceil(Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]))/0.15));for(let k=1;k<n;k++)o.push([p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n]);}}return o;};
+const pts=a=>dens(a).map(([lo,la])=>P(lo,la).map(v=>v.toFixed(1)).join(',')).join(' L');
+
+const stops=[
+ {id:'xmn',n:1,name:'Xiamen',zh:'厦门',lon:118.09,lat:24.48,lab:[16,4,'start'],
+  when:'Sun 3-14, 6:00 to 9:00',summary:'A 3-hour airport transfer on the way in. Bags are checked through to Hangzhou, so there is no need to collect and recheck them.'},
+ {id:'hgh',n:2,name:'Hangzhou',zh:'杭州',lon:120.15,lat:30.27,lab:[-16,4,'end'],
+  when:'Sun 3-14 to Tue 3-16, 2 nights',hotel:['Yitel Collection Hotel','No. 126 Yan’an Road, near West Lake and Intime in77'],hotelUrl:'https://uk.trip.com/hotels/hangzhou-hotel-detail-66865641/yitel-collection-hotel/',
+  summary:'Mom & Dad meet the family at Hangzhou Airport. Monday is a city tour with Gao Yisi and Zhao Hong.'},
+ {id:'lego',n:3,name:'Shanghai Legoland',zh:'上海乐高乐园',lon:121.05,lat:30.88,lab:[14,20,'start'],
+  when:'Tue 3-16 to Thu 3-18, 2 nights',hotel:['MOC Zero-Sense Brick Dream Homestay','No website found for the homestay'],links:[['Legoland Shanghai Resort (official site)','https://legolandshanghai.cn/','Tickets and park hours. Address: No. 999 Lebin Road, Fengjing Town, Jinshan']],
+  summary:'Two days at Legoland. On arrival the family takes a taxi from Jinshan North Station (10 min). Mom & Dad take the bags by hotel shuttle, check in, then join at Legoland.'},
+ {id:'tm',n:4,name:'Tianmen Mountain',zh:'天门山',lon:110.48,lat:29.08,lab:[-16,8,'end'],
+  when:'Thu 3-18 to Fri 3-19, 1 night',hotel:['Huatian Hotel','Beside the Tianmen Mountain Cableway station. Hotel shuttle from the airport'],hotelUrl:'https://ca.trip.com/hotels/zhangjiajie-hotel-detail-1251328/huatian-hotel/',links:[['Tianmen Mountain (official site)','https://www.tianmenshan.com.cn/index.php?m=En&a=index','Routes, tickets and opening hours. Book time slots ahead']],
+  summary:'Land at Zhangjiajie Airport at 21:40. Friday is a full day at Tianmen Mountain National Park.'},
+ {id:'wly',n:5,name:'Wulingyuan',zh:'武陵源',lon:110.56,lat:29.36,lab:[16,-6,'start'],
+  when:'Fri 3-19 to Mon 3-22, 3 nights',hotel:['Days Hotel by Wyndham','No. 8 Wuling Avenue, by the park’s east gate'],hotelUrl:'https://us.trip.com/hotels/zhangjiajie-hotel-detail-533575/days-hotel-by-wyndham/',links:[['Zhangjiajie National Forest Park (Hunan tourism)','https://www.enghunan.gov.cn/hneng/Tourism/TourHunan/Zhangjiajie_1/TouristAttractions_12/202004/t20200417_11958159.html','Official provincial overview of the park'],['Wulingyuan travel guide (Wikivoyage)','https://en.wikivoyage.org/wiki/Wulingyuan','Gates, park buses, hours and day plans']],
+  summary:'Base for Zhangjiajie National Forest Park. Sat 3-20 and Sun 3-21 have no plan set yet.'},
+ {id:'nj',n:6,name:'Neijiang',zh:'内江',lon:105.06,lat:29.58,lab:[16,0,'start'],
+  when:'Mon 3-22 to Thu 3-25, 3 nights',hotel:['Neijiang Daqian Hotel','Likely Da Qian International Hotel, 666 Daqian Road. Please confirm'],hotelUrl:'https://tw.hotels.com/en/ho580429600/eyring-daqian-international-hotel-neijiang-china',
+  summary:'Two full days with Grandpa, Tue 3-23 and Wed 3-24.'},
+ {id:'zg',n:7,name:'Zigong',zh:'自贡',lon:104.78,lat:29.34,lab:[-14,18,'end'],
+  when:'Thu 3-25, about 10:10 to 15:00–16:00',
+  summary:'Zigong Dinosaur Museum 自贡恐龙博物馆, one of the largest dinosaur museums in the world. Everyone travels by minibus with all the luggage. The museum reopened in July 2026 after renovation; it is open 8:30 to 17:30, with last tickets at 16:45.',links:[['Zigong Dinosaur Museum (official site, Chinese)','http://www.zdm.cn/','Exhibits, tickets and visitor notices']]},
+ {id:'tfu',n:8,name:'Chengdu Tianfu Airport',zh:'成都天府机场',lon:104.44,lat:30.31,lab:[16,4,'start'],
+  when:'Thu 3-25 evening, departs 1:00 on Fri 3-26',
+  summary:'Dinner and a short break at the Airport Hotel. Check in at the airport before 22:30.'}
+];
+const yvr={id:'yvr',name:'Vancouver',zh:'YVR',x:W-70,y:70,
+  when:'Departs Sat 3-13 at 1:40, home Thu 3-25 at 21:40',
+  summary:'Be at the Xiamen Airlines check-in counter before 23:00 on Friday 3-12. The flight home lands the evening before it leaves, because it crosses the date line.'};
+const byId={yvr};
+stops.forEach(s=>{const [x,y]=P(s.lon,s.lat);s.x=x;s.y=y;byId[s.id]=s;});
+
+const segs=[
+ {id:'f1',from:'yvr',to:'xmn',mode:'flight',label:'Xiamen Airlines MF806',bend:-.18,dur:'12 h 20 min'},
+ {id:'f2',from:'xmn',to:'hgh',mode:'flight',label:'Xiamen Airlines MF8591',bend:.22,dur:'1 h 40 min'},
+ {id:'t1',from:'hgh',to:'lego',mode:'train',label:'Train G7532',dur:'40 min'},
+ {id:'f3',from:'lego',to:'tm',mode:'flight',label:'Shanghai Airlines FM9343',bend:-.12,dur:'2 h 40 min'},
+ {id:'r1',from:'tm',to:'wly',mode:'road',label:'Taxi, 45 min',dur:'45 min'},
+ {id:'t3',from:'wly',to:'nj',mode:'train',label:'Train G2418',bend:.06,dur:'4 h 15 min'},
+ {id:'r2',from:'nj',to:'zg',mode:'road',label:'Minibus, 40 min',dur:'40 min'},
+ {id:'r3',from:'zg',to:'tfu',mode:'road',label:'Minibus, 100 min',dur:'1 h 40 min'},
+ {id:'f4',from:'tfu',to:'yvr',mode:'flight',label:'Sichuan Airlines 3U3859',bend:-.16,dur:'11 h 40 min'}
+];
+
+const days=[
+ {id:'0313',d:'3-13',dow:'Sat',title:'Fly out of Vancouver',stops:['yvr','xmn'],segs:['f1'],night:'On the plane',
+  ev:[['Fri 23:00','Be at the Xiamen Airlines check-in counter at YVR before 23:00 on Friday 3-12.',null,true],
+      ['1:40','Xiamen Airlines MF806 departs Vancouver.','flight']]},
+ {id:'0314',d:'3-14',dow:'Sun',title:'Xiamen transfer, then Hangzhou',stops:['xmn','hgh'],segs:['f1','f2'],night:'hgh',
+  ev:[['6:00','Land in Xiamen. 3-hour transfer; bags go straight through.'],
+      ['9:00','Xiamen Airlines MF8591 to Hangzhou.','flight'],
+      ['10:40','Land in Hangzhou. Mom & Dad meet the family at the airport.']]},
+ {id:'0315',d:'3-15',dow:'Mon',title:'Hangzhou',stops:['hgh'],segs:[],night:'hgh',
+  ev:[['All day','Tour Hangzhou with Gao Yisi and Zhao Hong.']]},
+ {id:'0316',d:'3-16',dow:'Tue',title:'Train to Shanghai, Legoland',stops:['hgh','lego'],segs:['t1'],night:'lego',
+  ev:[['9:41','High-speed train G7532 from Hangzhou East Station.','train'],
+      ['10:21','Arrive Jinshan North Station, Shanghai.'],
+      ['Then','Yang family: taxi to Legoland Shanghai (10 min).','road'],
+      ['Then','Mom & Dad: hotel shuttle with all the bags, check in, then join at Legoland.']]},
+ {id:'0317',d:'3-17',dow:'Wed',title:'Second day at Legoland',stops:['lego'],segs:[],night:'lego',
+  ev:[['All day','Legoland Shanghai.']]},
+ {id:'0318',d:'3-18',dow:'Thu',title:'Fly to Zhangjiajie',stops:['lego','tm'],segs:['f3'],night:'tm',
+  ev:[['Afternoon','Travel from the homestay to Shanghai Pudong Airport. Not planned yet.',null,true],
+      ['19:00','Shanghai Airlines FM9343, business class. Tickets issued.','flight'],
+      ['21:40','Land at Zhangjiajie Airport. The hotel shuttle picks everyone up.']]},
+ {id:'0319',d:'3-19',dow:'Fri',title:'Tianmen Mountain',stops:['tm','wly'],segs:['r1'],night:'wly',
+  ev:[['All day','Tianmen Mountain National Park.'],
+      ['17:00–19:00','Taxi to Wulingyuan (45 min).','road']]},
+ {id:'0320',d:'3-20',dow:'Sat',title:'Zhangjiajie National Forest Park',stops:['wly'],segs:[],night:'wly',
+  ev:[['Open','No plan set yet.']]},
+ {id:'0321',d:'3-21',dow:'Sun',title:'Zhangjiajie National Forest Park',stops:['wly'],segs:[],night:'wly',
+  ev:[['Open','No plan set yet.']]},
+ {id:'0322',d:'3-22',dow:'Mon',title:'Train to Neijiang',stops:['wly','nj'],segs:['t3'],night:'nj',
+  ev:[['Morning','Taxi to Zhangjiajie West Station (45 min).','road'],
+      ['11:50','High-speed train G2418. This time was planned for 3-23; check the 3-22 schedule and rebook.','train',true],
+      ['16:05','Arrive Neijiang North Station.']]},
+ {id:'0323',d:'3-23',dow:'Tue',title:'A day with Grandpa',stops:['nj'],segs:[],night:'nj',
+  ev:[['All day','With Grandpa in Neijiang.']]},
+ {id:'0324',d:'3-24',dow:'Wed',title:'A day with Grandpa',stops:['nj'],segs:[],night:'nj',
+  ev:[['All day','With Grandpa.']]},
+ {id:'0325',d:'3-25',dow:'Thu',title:'Dinosaurs, then the airport',stops:['nj','zg','tfu'],segs:['r2','r3'],night:'Overnight flight',
+  ev:[['9:30','Minibus from the hotel with everyone and all the luggage (40 min).','road'],
+      ['Midday','Zigong Dinosaur Museum, one of the largest dinosaur museums in the world.'],
+      ['15:00–16:00','Leave the museum for Chengdu Tianfu Airport (100 min).','road'],
+      ['Evening','Dinner and a short break at the Airport Hotel.'],
+      ['22:30','Check in at the airport before 22:30.',null,true]]},
+ {id:'0326',d:'3-26',dow:'Fri',title:'Fly home',stops:['tfu','yvr'],segs:['f4'],night:'Home',
+  ev:[['1:00','Sichuan Airlines 3U3859 departs Chengdu Tianfu (TFU).','flight'],
+      ['Thu 21:40','Land at YVR at 21:40 local time on Thursday 3-25, after crossing the date line.']]},
+];
+
+/* ---------- map drawing ---------- */
+const svg=document.getElementById('map');
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+
+const coast=[[118.6,40],[118.9,37.5],[119.4,35.1],[120.2,34.3],[120.5,33.5],[120.9,32.6],[121.0,32.1],[121.4,31.7],[121.9,31.1],[121.9,30.9],[120.9,30.42],[120.6,30.3],[121.2,30.15],[121.6,30.0],[122.1,29.9],[121.9,29.2],[121.6,28.6],[121.4,28.2],[120.9,27.8],[120.6,27.3],[120.2,26.7],[119.7,26.1],[119.5,25.5],[119.0,25.1],[118.6,24.6],[118.1,24.4],[117.6,23.9],[116.9,23.4],[116.4,22.9],[115.5,22.7],[114.8,22.6],[114.2,22.3],[113.6,22.2],[113.0,21.9],[112.2,21.7],[111.4,21.5],[110.5,20.3],[109.8,21.0],[108.5,21.6],[107.5,21.3],[106.7,20.6],[106.0,19.5],[105.6,18.0],[96,15],[96,40]];
+const taiwan=[[120.7,22.0],[121.0,22.6],[121.5,23.5],[121.9,24.6],[121.6,25.3],[121.0,25.1],[120.2,23.8],[120.1,23.0]];
+const yangtze=[[104.6,28.8],[105.4,28.9],[106.5,29.6],[107.5,30.0],[108.4,30.8],[109.5,31.0],[110.3,31.0],[111.3,30.7],[112.2,30.3],[113.0,29.5],[114.3,30.6],[115.5,29.8],[116.4,30.1],[117.0,30.5],[118.3,31.3],[118.8,32.1],[119.5,32.2],[120.3,31.9],[121.0,31.8],[121.8,31.4]];
+
+const gBase=el('g',{},svg);
+el('rect',{x:-2000,y:-2000,width:5000,height:5000,fill:'var(--sea)'},gBase);
+el('path',{class:'land',d:'M'+pts(coast)+'Z'},gBase);
+el('path',{class:'land',d:'M'+pts(taiwan)+'Z'},gBase);
+el('path',{class:'river',d:'M'+pts(yangtze)},gBase);
+const regions=[['Sichuan',104.2,31.6,22],['Hunan',111.9,27.6,22],['Jiangxi',115.9,27.3,18],['Zhejiang',119.6,28.9,18],['Fujian',117.6,25.9,18],['Jiangsu',119.3,32.9,16],['Guangdong',113.6,23.5,18],['East China Sea',123.2,28.2,17],['Yangtze River',112.6,30.95,12]];
+const gReg=el('g',{},gBase);
+const regEls=regions.map(([t,lo,la,fs])=>{const [x,y]=P(lo,la);const e=el('text',{class:'region',x,y,'text-anchor':'middle','data-fs':fs},gReg);e.textContent=t;return e;});
+
+const gSeg=el('g',{},svg);
+const segEls={};
+segs.forEach(s=>{
+  const a=byId[s.from],b=byId[s.to];
+  let d;
+  if(s.bend){
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y;
+    const cx=mx-dy*s.bend,cy=my+dx*s.bend;
+    d=`M${a.x},${a.y} Q${cx},${cy} ${b.x},${b.y}`;
+  } else d=`M${a.x},${a.y} L${b.x},${b.y}`;
+  const p=el('path',{class:'seg '+s.mode,d},gSeg);
+  el('title',{},p).textContent=s.label;
+  segEls[s.id]=p;
+});
+
+const gLead=el('g',{},svg);
+const leadEls={};
+function layoutMarkers(k){
+  const ids=stops.map(s=>s.id),SEP=30,d={};
+  ids.forEach(id=>d[id]={x:0,y:0});
+  for(let it=0;it<60;it++){
+    let any=false;
+    for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+      const a=byId[ids[i]],b=byId[ids[j]],da=d[ids[i]],db=d[ids[j]];
+      let dx=(a.x/k+da.x)-(b.x/k+db.x),dy=(a.y/k+da.y)-(b.y/k+db.y);
+      if(Math.abs(dx)<SEP&&Math.abs(dy)<SEP){
+        any=true;
+        if(Math.abs(dx)>=Math.abs(dy)){const s=dx>=0?1:-1,p=(SEP-Math.abs(dx))/2+0.5;da.x+=s*p;db.x-=s*p;}
+        else{const s=dy>=0?1:-1,p=(SEP-Math.abs(dy))/2+0.5;da.y+=s*p;db.y-=s*p;}
+      }
+    }
+    if(!any)break;
+  }
+  ids.forEach(id=>{
+    const s=byId[id],ox=d[id].x*k,oy=d[id].y*k;
+    mkEls[id].setAttribute('transform',`translate(${s.x+ox},${s.y+oy}) scale(${k})`);
+    let L=leadEls[id];
+    if(!L){L={line:el('line',{class:'lead'},gLead),dot:el('circle',{class:'leaddot'},gLead)};leadEls[id]=L;}
+    const on=Math.hypot(d[id].x,d[id].y)>2;
+    L.line.setAttribute('x1',s.x);L.line.setAttribute('y1',s.y);L.line.setAttribute('x2',s.x+ox);L.line.setAttribute('y2',s.y+oy);
+    L.dot.setAttribute('cx',s.x);L.dot.setAttribute('cy',s.y);L.dot.setAttribute('r',3*k);
+    L.line.style.display=L.dot.style.display=on?'':'none';
+  });
+  mkEls.yvr.setAttribute('transform',`translate(${yvr.x},${yvr.y}) scale(${k})`);
+}
+const gMk=el('g',{},svg);
+const mkEls={};
+const NIGHTS={xmn:0,hgh:2,lego:2,tm:1,wly:3,nj:3,zg:0,tfu:0};
+const SQC={hgh:'#9FD3B4',lego:'#F6B867',tm:'#9DB4EE',wly:'#C4A3E0',nj:'#EF9E97'};
+function addMarker(s,isYvr){
+  const g=el('g',{class:'mk'+(isYvr?' yvr':''),tabindex:0,role:'button','aria-label':s.name+(s.n?', stop '+s.n:'')},gMk);
+  const inner=el('g',{},g);
+  if(isYvr){
+    const r=el('rect',{x:-58,y:-15,width:116,height:30,rx:6},inner);
+    const t=el('text',{class:'lb',x:0,y:5,'text-anchor':'middle'},inner);t.textContent='Vancouver ↗';
+    t.style.stroke='none';
+  } else {
+    el('rect',{x:-13,y:-13,width:26,height:26,rx:4,class:'sqr',style:`fill:${SQC[s.id]||'#D5DBDF'}`},inner);
+    const n=el('text',{class:'n',x:-4.5,y:-3.5},inner);n.textContent=s.n;
+    const ng=NIGHTS[s.id];
+    if(ng!==undefined){
+      el('rect',{class:'nb',x:1.5,y:1.5,width:10,height:10,rx:2},inner);
+      const nt=el('text',{class:'nbt',x:6.5,y:7},inner);nt.textContent=ng;
+      el('title',{},g).textContent=s.name+': '+ng+(ng===1?' night':' nights');
+    }
+    const [dx,dy,an]=s.lab;
+    const lb=el('text',{class:'lb',x:dx,y:dy,'text-anchor':an},inner);lb.textContent=s.name;
+    const lz=el('text',{class:'lz',x:dx,y:dy+14,'text-anchor':an},inner);lz.textContent=s.zh;
+  }
+  g._inner=inner;g._s=s;
+  const go=()=>selectStop(s.id);
+  g.addEventListener('click',go);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  mkEls[s.id]=g;
+}
+stops.slice().reverse().forEach(s=>addMarker(s));
+addMarker(yvr,true);
+const gDur=el('g',{},svg),durEls={};
+segs.forEach(g=>{
+  if(!g.dur)return;
+  const p=segEls[g.id],L=p.getTotalLength(),m=p.getPointAtLength(L/2);
+  const grp=el('g',{class:'durlab '+g.mode},gDur);grp._x=m.x;grp._y=m.y;
+  const w=g.dur.length*6.1+14;
+  el('rect',{x:-w/2,y:-9.5,width:w,height:19,rx:9.5},grp);
+  const t=el('text',{x:0,y:0.5},grp);t.textContent=g.dur;
+  durEls[g.id]=grp;
+});
+
+/* ---------- view box + zoom ---------- */
+let vb={x:0,y:0,w:W,h:H}, anim=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function aspect(){const r=svg.getBoundingClientRect();return r.width&&r.height?r.width/r.height:W/H;}
+function fit(box){
+  const a=aspect();let {x,y,w,h}=box;
+  if(w/h<a){const nw=h*a;x-=(nw-w)/2;w=nw;}else{const nh=w/a;y-=(nh-h)/2;h=nh;}
+  return {x,y,w,h};
+}
+const FULL={x:-10,y:-10,w:W+20,h:H+20};
+const mapbox=document.querySelector('.mapbox'),pop=document.getElementById('pop');
+const CARD=340,GAP=30;
+function fitA(box,a){let {x,y,w,h}=box;if(w/h<a){const nw=h*a;x-=(nw-w)/2;w=nw;}else{const nh=w/a;y-=(nh-h)/2;h=nh;}return {x,y,w,h};}
+function wide(){return mapbox.clientWidth>=640;}
+function tripBox(){return fit(FULL);}
+function contentFor(ids){
+  if(ids.includes('yvr'))return {...FULL};
+  const p=ids.map(i=>byId[i]);
+  let x0=Math.min(...p.map(s=>s.x)),x1=Math.max(...p.map(s=>s.x)),y0=Math.min(...p.map(s=>s.y)),y1=Math.max(...p.map(s=>s.y));
+  let w=Math.max(x1-x0,200),h=Math.max(y1-y0,130);
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;w*=1.7;h*=1.5;
+  return {x:cx-w/2,y:cy-h/2,w,h};
+}
+function frameFor(content,isTrip){
+  const r=mapbox.getBoundingClientRect();
+  if(wide()){
+    if(isTrip)return fitA(content,r.width/r.height);
+    const frac=Math.min(.6,(CARD+GAP+150)/r.width);
+    const b=fitA(content,(r.width*(1-frac))/r.height);b.w=b.w/(1-frac);return b;
+  }
+  const frac=.56;const b=fitA(content,r.width/(r.height*(1-frac)));b.h=b.h/(1-frac);return b;
+}
+function place(ids,anchorId,b,isTrip){
+  const r=mapbox.getBoundingClientRect();
+  pop.hidden=false;
+  pop.classList.toggle('sheet',!wide());
+  pop.classList.remove('arrow');
+  pop.style.maxHeight='';
+  if(!wide()){pop.style.left='';pop.style.top='';return;}
+  const ph=Math.min(pop.offsetHeight,r.height-20);
+  if(isTrip){const room=r.height-64;pop.style.maxHeight=room+'px';const ph2=Math.min(pop.offsetHeight,room);pop.style.left='10px';pop.style.top=Math.max(54,r.height-ph2-10)+'px';return;}
+  const px=s=>[(s.x-b.x)/b.w*r.width,(s.y-b.y)/b.h*r.height];
+  const a=px(byId[anchorId]);
+  const maxX=Math.max(...ids.map(i=>{const s=byId[i],x=px(s)[0];return s.lab&&s.lab[2]==='start'?x+s.lab[0]+s.name.length*7.6:x+14;}));
+  const left=Math.max(10,Math.min(r.width-CARD-10,maxX+GAP));
+  const top=Math.max(10,Math.min(r.height-ph-10,a[1]-44));
+  pop.style.left=left+'px';pop.style.top=top+'px';
+  pop.style.setProperty('--ay',Math.max(16,Math.min(ph-16,a[1]-top))+'px');
+  if(left>a[0]+8)pop.classList.add('arrow');
+}
+let lastShow=null;
+function show(ids,anchorId,isTrip){
+  lastShow={ids,anchorId,isTrip};
+  pop.hidden=false;pop.classList.toggle('sheet',!wide());
+  const b=frameFor(isTrip?{...FULL}:contentFor(ids),isTrip);
+  zoomTo(b);place(ids,anchorId,b,isTrip);
+  panel.scrollTop=0;
+}
+function anchorFor(d){
+  if(d.stops.includes(d.night))return d.night;
+  const inChina=d.stops.filter(s=>s!=='yvr');
+  return inChina.length?inChina[inChina.length-1]:'yvr';
+}
+function applyVB(b){
+  vb=b;svg.setAttribute('viewBox',`${b.x} ${b.y} ${b.w} ${b.h}`);
+  const r=svg.getBoundingClientRect();
+  const k=r.width?b.w/r.width:1;
+  layoutMarkers(k);
+  for(const id in durEls){const g=durEls[id];g.setAttribute('transform',`translate(${g._x},${g._y}) scale(${k})`);}
+  regEls.forEach(e=>{e.setAttribute('font-size',(+e.dataset.fs)*Math.min(k,1.6));});
+}
+function zoomTo(b){
+  if(anim)cancelAnimationFrame(anim);
+  if(reduce){applyVB(b);return;}
+  const a={...vb},t0=performance.now(),D=650;
+  const step=t=>{let u=Math.min(1,(t-t0)/D);u=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+    applyVB({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,w:a.w+(b.w-a.w)*u,h:a.h+(b.h-a.h)*u});
+    if(u<1)anim=requestAnimationFrame(step);};
+  anim=requestAnimationFrame(step);
+}
+
+/* ---------- state ---------- */
+let state={kind:'trip',id:null};
+const panel=document.getElementById('panel');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const modeName={flight:'Flight',train:'Train',road:'Road'};
+const bed='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="10.5" r="1.6"/></svg>';
+
+function hotelCard(s){
+  if(!s||!s.hotel)return '';
+  const nights=s.when.split(', ').pop();
+  return `<details class="hotel"><summary><span class="bed">${bed}</span><span class="hn"><b>${esc(s.hotel[0])}</b><small>${esc(nights)}</small></span><span class="chev" aria-hidden="true"></span></summary><div class="hd">${s.hotel[1]?`<small>${esc(s.hotel[1])}</small>`:''}<small>${esc(s.name)}</small>${s.hotelUrl?`<a href="${esc(s.hotelUrl)}" target="_blank" rel="noopener">Hotel listing on ${s.hotelUrl.includes('trip.com')?'Trip.com':'Hotels.com'}</a>`:''}</div></details>`;
+}
+function highlight(stopIds,segIds){
+  svg.classList.toggle('dim',!!(stopIds||segIds));
+  for(const id in mkEls)mkEls[id].classList.toggle('on',!!stopIds&&stopIds.includes(id));
+  for(const id in segEls)segEls[id].classList.toggle('on',!!segIds&&segIds.includes(id));
+  for(const id in durEls)durEls[id].classList.toggle('on',!!segIds&&segIds.includes(id));
+}
+function setDayButtons(id){
+  const ids=Array.isArray(id)?id:(id?[id]:[]);
+  document.querySelectorAll('.day').forEach(b=>b.setAttribute('aria-pressed',ids.includes(b.dataset.id)?'true':'false'));
+  const cur=ids.length?document.querySelector(`.day[data-id="${ids[0]}"]`):null;
+  if(cur)cur.scrollIntoView({block:'nearest',inline:'center',behavior:reduce?'auto':'smooth'});
+  const i=days.findIndex(d=>d.id===id);
+  document.getElementById('prev').disabled=i<=0;
+  document.getElementById('next').disabled=i===days.length-1;
+}
+
+function renderTrip(){
+  state={kind:'trip',id:null};
+  highlight(null,null);setDayButtons(null);
+  document.getElementById('prev').disabled=true;document.getElementById('next').disabled=false;
+  panel.innerHTML=`<h2>The route</h2><p class="when">12 nights in China, 8 stops, 2 flights and 2 high-speed trains inside China.</p>
+  <ul class="stoplist">${stops.map(s=>`<li><button data-stop="${s.id}"><span class="seal" style="background:${SQC[s.id]||'#D5DBDF'};color:#1E2A33">${s.n}</span><span><span class="nm">${esc(s.name)}</span><span class="meta">${esc(s.when)}</span></span></button></li>`).join('')}</ul>
+  <p class="note">Mom & Dad fly over on Mon 3-8 (Air China CA992, YVR 13:00) and return on Fri 4-16 (Air China CA991). Both tickets are issued. All times are local.</p>`;
+  show([],null,true);
+}
+function renderDay(id){
+  const d=days.find(x=>x.id===id);if(!d)return;
+  state={kind:'day',id};
+  highlight(d.stops,d.segs);setDayButtons(id);
+  const nightStop=byId[d.night];
+  const night=nightStop?hotelCard(nightStop):(d.night?`<p>${esc(d.night)}</p>`:'');
+  panel.innerHTML=`<h2>${esc(d.title)}</h2><p class="when">${d.dow} ${d.d}, 2027${d.parents?' · Mom & Dad':''}</p>
+  <h3>Schedule</h3>
+  <ul class="events">${d.ev.map(([t,txt,m,flag])=>`<li class="${flag?'flag':''}">${t?`<span class="t">${esc(t)}</span>`:''}<span class="txt">${m?`<span class="mode ${m}">${modeName[m]}</span>`:''}${esc(txt)}</span></li>`).join('')}</ul>
+  ${night?`<h3>Tonight</h3>${night}`:''}
+  <h3>Places</h3><div class="linkrow">${d.stops.map(s=>`<button data-stop="${s}">${esc(byId[s].name)}</button>`).join('')}</div>`;
+  show(d.stops,anchorFor(d),false);
+}
+function renderStop(id){
+  const s=byId[id];state={kind:'stop',id};
+  const ds=days.filter(d=>d.stops.includes(id)&&(id!=='yvr'||!d.parents));
+  const segIds=segs.filter(g=>g.from===id||g.to===id).map(g=>g.id);
+  highlight([id],segIds);setDayButtons(ds.map(d=>d.id));
+  panel.innerHTML=`<h2>${esc(s.name)}<span class="zh">${esc(s.zh)}</span></h2><p class="when">${esc(s.when)}</p>
+  <p>${esc(s.summary)}</p>${s.hotel?`<h3>Where we stay</h3>${hotelCard(s)}`:''}
+  <h3>Getting here and away</h3><ul class="events">${segs.filter(g=>segIds.includes(g.id)).map(g=>`<li><span class="txt"><span class="mode ${g.mode}">${modeName[g.mode]}</span>${esc(g.label)}: ${esc(byId[g.from].name)} to ${esc(byId[g.to].name)}</span></li>`).join('')}</ul>
+  <h3>Days here</h3><div class="linkrow">${ds.map(d=>`<button data-day="${d.id}">${d.dow} ${d.d}</button>`).join('')}</div>
+  ${s.links?`<h3>Websites</h3><ul class="links">${s.links.map(([l,u,n])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>${n?`<small>${esc(n)}</small>`:''}</li>`).join('')}</ul>`:''}`;
+  const near=[...new Set([id,...segs.filter(g=>segIds.includes(g.id)).flatMap(g=>[g.from,g.to])])].filter(x=>id==='yvr'||x!=='yvr');
+  show(id==='yvr'?['yvr']:near,id,false);
+}
+function selectStop(id){renderStop(id);}
+
+panel.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.stop)renderStop(b.dataset.stop);
+  if(b.dataset.day)renderDay(b.dataset.day);
+});
+
+/* ---------- day strip ---------- */
+const CITY={hgh:['#9FD3B4','Hangzhou'],lego:['#F6B867','Legoland'],tm:['#9DB4EE','Tianmen'],wly:['#C4A3E0','Wulingyuan'],nj:['#EF9E97','Neijiang']};
+document.getElementById('dlegend').innerHTML=Object.values(CITY).map(([c,n])=>`<span><i class="sw" style="background:${c}"></i>${n}</span>`).join('')+`<span><i class="sw" style="background:#D5DBDF;box-shadow:inset 0 -4px 0 #E2AE1C"></i>Moving day (pack up)</span>`;
+const strip=document.getElementById('days');
+days.forEach((d,i)=>{
+  const b=document.createElement('button');
+  const prev=days[i-1],packDay=!!(prev&&byId[prev.night]&&prev.night!==d.night);
+  b.className='day'+(d.parents?' parents':'')+(packDay?' travel':'');
+  const prevC=prev&&CITY[prev.night]?CITY[prev.night][0]:null,curC=CITY[d.night]?CITY[d.night][0]:null;
+  if(packDay){b.style.background=`linear-gradient(135deg, ${prevC} 50%, ${curC||'#D5DBDF'} 50%)`;b.classList.add('tinted');}
+  else if(curC){b.style.background=curC;b.classList.add('tinted');}b.dataset.id=d.id;b.setAttribute('aria-pressed','false');
+  b.innerHTML=`<b>${d.d}</b><small>${d.parents?'Parents':d.dow}</small>`;
+  b.title=d.title+(packDay?' (moving day: pack up)':'');
+  b.addEventListener('click',()=>renderDay(d.id));
+  strip.appendChild(b);
+});
+function stepDay(dir){
+  const i=state.kind==='day'?days.findIndex(d=>d.id===state.id):(dir>0?0:days.length);
+  const j=Math.max(0,Math.min(days.length-1,(state.kind==='day'?i+dir:(dir>0?0:days.length-1))));
+  renderDay(days[j].id);
+}
+document.getElementById('prev').addEventListener('click',()=>stepDay(-1));
+document.getElementById('next').addEventListener('click',()=>stepDay(1));
+document.getElementById('btnTrip').addEventListener('click',renderTrip);
+document.getElementById('popClose').addEventListener('click',()=>{pop.hidden=true;});
+svg.addEventListener('click',e=>{
+  if(e.target.closest('.mk'))return;
+  state={kind:'trip',id:null};highlight(null,null);setDayButtons(null);pop.hidden=true;
+});
+const itin=document.getElementById('itin');
+function openItin(){
+  const night=d=>{const s=byId[d.night];return s&&s.hotel?`${esc(s.hotel[0])}, ${esc(s.name)}`:(d.night?esc(d.night):'');};
+  document.getElementById('itinBody').innerHTML=`<h2>China trip, spring 2027</h2>
+  <p class="when">Yang family in China Sun 3-14 to Thu 3-25, 12 nights. All times are local.</p>
+  ${days.map(d=>`<section class="iday"><h3><span class="idate">${d.dow} ${d.d}</span>${esc(d.title)}</h3>
+    <ul>${d.ev.map(([t,txt,m,flag])=>`<li class="${flag?'flag':''}"><span class="it">${esc(t||'')}</span><span>${esc(txt)}</span></li>`).join('')}</ul>
+    ${night(d)?`<p class="inight">Overnight: ${night(d)}</p>`:''}</section>`).join('')}
+  <p class="note">Mom & Dad fly separately: Air China CA992 on Mon 3-8 (YVR 13:00) and CA991 home on Fri 4-16. Both tickets are issued.</p>`;
+  itin.hidden=false;document.getElementById('itinClose').focus();
+}
+function closeItin(){itin.hidden=true;document.getElementById('btnText').focus();}
+document.getElementById('btnText').addEventListener('click',openItin);
+document.getElementById('itinClose').addEventListener('click',closeItin);
+itin.addEventListener('click',e=>{if(e.target===itin)closeItin();});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.key==='Escape'){if(!itin.hidden){closeItin();return;}pop.hidden=true;return;}
+  if(!itin.hidden)return;
+  if(e.key==='ArrowRight'){e.preventDefault();stepDay(1);}
+  if(e.key==='ArrowLeft'){e.preventDefault();stepDay(-1);}
+});
+
+/* ---------- user zoom and pan ---------- */
+const ptrs=new Map();let gesture=null,moved=false;
+function userVB(b){
+  const maxW=(W+20)*1.8,minW=60;
+  if(b.w>maxW){const f=maxW/b.w;b={x:b.x+b.w*(1-f)/2,y:b.y+b.h*(1-f)/2,w:maxW,h:b.h*f};}
+  if(b.w<minW){const f=minW/b.w;b={x:b.x+b.w*(1-f)/2,y:b.y+b.h*(1-f)/2,w:minW,h:b.h*f};}
+  applyVB(b);
+  if(lastShow&&!pop.hidden&&wide()&&!lastShow.isTrip){pop.classList.add('live');place(lastShow.ids,lastShow.anchorId,vb,false);}
+}
+function zoomAt(cx,cy,f){
+  if(anim){cancelAnimationFrame(anim);anim=null;}
+  const r=svg.getBoundingClientRect();const px=vb.x+(cx-r.left)/r.width*vb.w,py=vb.y+(cy-r.top)/r.height*vb.h;
+  userVB({x:px-(px-vb.x)*f,y:py-(py-vb.y)*f,w:vb.w*f,h:vb.h*f});
+}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(Math.max(-60,Math.min(60,e.deltaY))*0.004));},{passive:false});
+svg.addEventListener('pointerdown',e=>{
+  if(anim){cancelAnimationFrame(anim);anim=null;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+  const p=[...ptrs.values()];
+  if(p.length===1)gesture={kind:'pan',x:p[0].x,y:p[0].y,vb:{...vb}};
+  else if(p.length===2)gesture={kind:'pinch',d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),mx:(p[0].x+p[1].x)/2,my:(p[0].y+p[1].y)/2,vb:{...vb}};
+});
+addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)||!gesture)return;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const r=svg.getBoundingClientRect(),p=[...ptrs.values()],s=gesture.vb;
+  if(gesture.kind==='pan'&&p.length===1){
+    const dx=p[0].x-gesture.x,dy=p[0].y-gesture.y;
+    if(!moved&&Math.hypot(dx,dy)<5)return;
+    moved=true;svg.classList.add('grabbing');
+    userVB({x:s.x-dx/r.width*s.w,y:s.y-dy/r.height*s.h,w:s.w,h:s.h});
+  } else if(gesture.kind==='pinch'&&p.length>=2){
+    moved=true;
+    const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,f=gesture.d/d;
+    const mx=(p[0].x+p[1].x)/2,my=(p[0].y+p[1].y)/2;
+    const ax=s.x+(gesture.mx-r.left)/r.width*s.w,ay=s.y+(gesture.my-r.top)/r.height*s.h;
+    const w=s.w*f,h=s.h*f;
+    userVB({x:ax-(mx-r.left)/r.width*w,y:ay-(my-r.top)/r.height*h,w,h});
+  }
+});
+function endPtr(e){
+  if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+  const p=[...ptrs.values()];
+  if(p.length===1)gesture={kind:'pan',x:p[0].x,y:p[0].y,vb:{...vb}};
+  else if(!p.length){gesture=null;svg.classList.remove('grabbing');pop.classList.remove('live');}
+}
+addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
+svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;}},true);
+document.getElementById('zin').addEventListener('click',()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,0.7);pop.classList.remove('live');});
+document.getElementById('zout').addEventListener('click',()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1/0.7);pop.classList.remove('live');});
+
+/* ---------- start ---------- */
+applyVB(tripBox());
+renderTrip();
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{
+  if(state.kind==='trip')renderTrip();
+  else if(state.kind==='day')renderDay(state.id);
+  else renderStop(state.id);
+},120);});
+document.fonts&&document.fonts.ready.then(()=>applyVB(vb));
+})();
+</script>
+</body>
+</html>
