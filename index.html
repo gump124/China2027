@@ -103,6 +103,8 @@ h1{font:600 clamp(1.6rem,3.2vw,2.3rem)/1.1 Spectral,Georgia,serif;margin:0;lette
 .pop.sheet .panel{padding-top:0}
 .pop.sheet .x{top:4px}
 .nshort{display:none}
+.mk.yvr{transition:opacity .25s}
+.mk.yvr:not(.on),.dim .mk.yvr:not(.on){opacity:0;pointer-events:none}
 .far .mk:not(.on):not(.yvr) text.lb,.far .mk:not(.on) text.lz{display:none}
 .pop.arrow::before{content:"";position:absolute;left:-7px;top:var(--ay);width:12px;height:12px;background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
 .panel{overflow:auto;min-height:0;flex:1 1 auto;padding:16px 16px 18px;border-radius:12px}
@@ -314,7 +316,7 @@ const stops=[
   when:'Thu 3-25 evening, departs 1:00 on Fri 3-26',
   summary:'Dinner and a short break at the Airport Hotel. Check in at the airport before 22:30.'}
 ];
-const yvr={id:'yvr',name:'Vancouver',zh:'YVR',x:W-70,y:70,
+const yvr={id:'yvr',name:'Vancouver',zh:'YVR',x:W+115,y:60,
   when:'Departs Sat 3-13 at 1:40, home Thu 3-25 at 21:40',
   summary:'Be at the Xiamen Airlines check-in counter before 23:00 on Friday 3-12. The flight home lands the evening before it leaves, because it crosses the date line.'};
 const byId={yvr};
@@ -440,7 +442,28 @@ function layoutMarkers(k){
     L.dot.setAttribute('cx',s.x);L.dot.setAttribute('cy',s.y);L.dot.setAttribute('r',3*k);
     L.line.style.display=L.dot.style.display=on?'':'none';
   });
-  mkEls.yvr.setAttribute('transform',`translate(${yvr.x},${yvr.y}) scale(${k})`);
+  {
+    const yx=(vb.x+vb.w)/k-68,y0=vb.y/k+24;
+    let oy=0;
+    for(let t=0;t<14;t++){
+      const cy=y0+oy;let hit=false;
+      for(const id of ids){
+        const s=byId[id],sx=s.x/k+d[id].x,sy=s.y/k+d[id].y,lw=(k>1.6&&!mkEls[id].classList.contains('on'))?0:16+s.name.length*7.2;
+        const L=s.lab[2]==='end'?sx-15-lw:sx-15,R=s.lab[2]==='end'?sx+15:sx+15+lw;
+        if(R>yx-60&&L<yx+60&&sy+30>cy-17&&sy-15<cy+17){hit=true;break;}
+      }
+      if(!hit)break;oy+=36;
+    }
+    mkEls.yvr.setAttribute('transform',`translate(${yx*k},${(y0+oy)*k}) scale(${k})`);
+    const bx=yx*k,by=(y0+oy)*k;
+    segs.forEach(g=>{
+      if(g.from!=='yvr'&&g.to!=='yvr')return;
+      const o=byId[g.from==='yvr'?g.to:g.from],a=g.from==='yvr'?{x:bx,y:by}:o,c=g.from==='yvr'?o:{x:bx,y:by};
+      const mx=(a.x+c.x)/2,my=(a.y+c.y)/2,ddx=c.x-a.x,ddy=c.y-a.y;
+      segEls[g.id].setAttribute('d',`M${a.x},${a.y} Q${mx-ddy*g.bend},${my+ddx*g.bend} ${c.x},${c.y}`);
+      const dl=durEls[g.id];if(dl){const p=segEls[g.id],m=p.getPointAtLength(p.getTotalLength()/2);dl._x=m.x;dl._y=m.y;}
+    });
+  }
 }
 const gMk=el('g',{},svg);
 const mkEls={};
@@ -504,7 +527,7 @@ function fitA(box,a){let {x,y,w,h}=box;if(w/h<a){const nw=h*a;x-=(nw-w)/2;w=nw;}
 function wide(){return mapbox.clientWidth>=640;}
 function tripBox(){return fit(FULL);}
 function contentFor(ids){
-  if(ids.includes('yvr'))return {...FULL};
+  if(ids.includes('yvr'))return {x:-10,y:-95,w:W+215,h:H+105};
   const p=ids.map(i=>byId[i]);
   let x0=Math.min(...p.map(s=>s.x)),x1=Math.max(...p.map(s=>s.x)),y0=Math.min(...p.map(s=>s.y)),y1=Math.max(...p.map(s=>s.y));
   let w=Math.max(x1-x0,200),h=Math.max(y1-y0,130);
@@ -587,6 +610,7 @@ function highlight(stopIds,segIds){
   for(const id in mkEls)mkEls[id].classList.toggle('on',!!stopIds&&stopIds.includes(id));
   for(const id in segEls)segEls[id].classList.toggle('on',!!segIds&&segIds.includes(id));
   for(const id in durEls)durEls[id].classList.toggle('on',!!segIds&&segIds.includes(id));
+  if(segIds&&segIds.some(id=>segs.find(g=>g.id===id&&(g.from==='yvr'||g.to==='yvr'))))mkEls.yvr.classList.add('on');
 }
 function setDayButtons(id){
   const ids=Array.isArray(id)?id:(id?[id]:[]);
