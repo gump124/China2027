@@ -95,7 +95,15 @@ h1{font:600 clamp(1.6rem,3.2vw,2.3rem)/1.1 Spectral,Georgia,serif;margin:0;lette
 
 .pop{position:absolute;left:10px;top:10px;width:340px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,25,30,.22);z-index:3;transition:left .45s ease,top .45s ease}
 .pop[hidden]{display:none}
-.pop.sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;max-height:54%;transition:none}
+.pop.sheet{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-width:none;max-height:42%;transition:none}
+.pop.sheet.full{max-height:calc(100% - 60px)}
+.grab{display:none}
+.pop.sheet .grab{display:block;flex:0 0 auto;height:22px;width:100%;border:0;background:none;cursor:pointer;position:relative;border-radius:12px 12px 0 0}
+.pop.sheet .grab::before{content:"";position:absolute;left:50%;top:8px;width:42px;height:5px;border-radius:3px;background:var(--muted);opacity:.5;transform:translateX(-50%)}
+.pop.sheet .panel{padding-top:0}
+.pop.sheet .x{top:4px}
+.nshort{display:none}
+.far .mk:not(.on):not(.yvr) text.lb,.far .mk:not(.on) text.lz{display:none}
 .pop.arrow::before{content:"";position:absolute;left:-7px;top:var(--ay);width:12px;height:12px;background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateY(-50%) rotate(45deg)}
 .panel{overflow:auto;min-height:0;flex:1 1 auto;padding:16px 16px 18px;border-radius:12px}
 .panel h2{padding-right:34px}
@@ -233,7 +241,7 @@ header{flex:0 0 auto;margin-bottom:10px}
 .mapbox{flex:1 1 auto;min-height:180px;aspect-ratio:auto!important}
 .days{flex:0 0 auto}
 .stepper{flex:0 0 auto}
-@media (max-width:640px){h1{font-size:1.35rem}.sub{font-size:.82rem;margin-top:2px}.legend{font-size:.75rem;gap:10px}.days{flex-wrap:nowrap;padding:10px 6px 8px}.stepper{font-size:.78rem;gap:6px}.stepper>span:not(.dlegend){display:none}.dlegend{gap:2px 8px}}
+@media (max-width:640px){h1{font-size:1.25rem}.sub,.legend{display:none}header{margin-bottom:8px}.days{flex-wrap:nowrap;padding:10px 6px 8px;gap:6px}.day{min-width:50px;padding:5px 7px}.stepper{font-size:.74rem;gap:6px}.stepper>span:not(.dlegend){display:none}.stepper button{padding:4px 10px}.dlegend{gap:2px 8px}.mk text.lz{display:none}.lb.hs .nfull{display:none}.lb.hs .nshort{display:inline}.mk text.lb{font-size:12px}}
 @media (max-height:520px){.sub,.dlegend{display:none}}
 </style>
 </head>
@@ -258,7 +266,7 @@ header{flex:0 0 auto;margin-bottom:10px}
         <svg id="map" role="img" aria-label="Map of the trip route across China"></svg>
         <div class="mapbtns"><button class="mapbtn" id="btnTrip">Whole trip</button><button class="mapbtn" id="btnText">Text itinerary</button></div>
         <div class="zoombtns"><button class="mapbtn" id="zin" aria-label="Zoom in">+</button><button class="mapbtn" id="zout" aria-label="Zoom out">−</button></div>
-        <div class="pop" id="pop" role="dialog" aria-label="Plan details" aria-live="polite"><button class="x" id="popClose" aria-label="Close">×</button><div class="panel" id="panel"></div></div>
+        <div class="pop" id="pop" role="dialog" aria-label="Plan details" aria-live="polite"><button class="x" id="popClose" aria-label="Close">×</button><button class="grab" id="popGrab" aria-label="Show more or less" aria-expanded="false"></button><div class="panel" id="panel"></div></div>
       </div>
       <div class="days" id="days" role="toolbar" aria-label="Days"></div>
       <div class="stepper">
@@ -438,6 +446,7 @@ const gMk=el('g',{},svg);
 const mkEls={};
 const NIGHTS={xmn:0,hgh:2,lego:2,tm:1,wly:3,nj:3,zg:0,tfu:0};
 const SQC={hgh:'#9FD3B4',lego:'#F6B867',tm:'#9DB4EE',wly:'#C4A3E0',nj:'#EF9E97'};
+const SHORT={tfu:'Chengdu airport',lego:'Legoland',tm:'Tianmen'};
 function addMarker(s,isYvr){
   const g=el('g',{class:'mk'+(isYvr?' yvr':''),tabindex:0,role:'button','aria-label':s.name+(s.n?', stop '+s.n:'')},gMk);
   const inner=el('g',{},g);
@@ -455,7 +464,9 @@ function addMarker(s,isYvr){
       el('title',{},g).textContent=s.name+': '+ng+(ng===1?' night':' nights');
     }
     const [dx,dy,an]=s.lab;
-    const lb=el('text',{class:'lb',x:dx,y:dy,'text-anchor':an},inner);lb.textContent=s.name;
+    const lb=el('text',{class:'lb'+(SHORT[s.id]?' hs':''),x:dx,y:dy,'text-anchor':an},inner);
+    el('tspan',{class:'nfull'},lb).textContent=s.name;
+    if(SHORT[s.id])el('tspan',{class:'nshort'},lb).textContent=SHORT[s.id];
     const lz=el('text',{class:'lz',x:dx,y:dy+14,'text-anchor':an},inner);lz.textContent=s.zh;
   }
   g._inner=inner;g._s=s;
@@ -507,7 +518,7 @@ function frameFor(content,isTrip){
     const frac=Math.min(.6,(CARD+GAP+150)/r.width);
     const b=fitA(content,(r.width*(1-frac))/r.height);b.w=b.w/(1-frac);return b;
   }
-  const frac=.56;const b=fitA(content,r.width/(r.height*(1-frac)));b.h=b.h/(1-frac);return b;
+  const frac=.44;const b=fitA(content,r.width/(r.height*(1-frac)));b.h=b.h/(1-frac);return b;
 }
 function place(ids,anchorId,b,isTrip){
   const r=mapbox.getBoundingClientRect();
@@ -530,8 +541,8 @@ function place(ids,anchorId,b,isTrip){
 let lastShow=null;
 function show(ids,anchorId,isTrip){
   lastShow={ids,anchorId,isTrip};
-  pop.hidden=false;pop.classList.toggle('sheet',!wide());
-  const b=frameFor(isTrip?{...FULL}:contentFor(ids),isTrip);
+  pop.hidden=false;pop.classList.toggle('sheet',!wide());pop.classList.remove('full');document.getElementById('popGrab').setAttribute('aria-expanded','false');
+  const b=frameFor(isTrip?(wide()?{...FULL}:contentFor(stops.map(s=>s.id))):contentFor(ids),isTrip);
   zoomTo(b);place(ids,anchorId,b,isTrip);
   panel.scrollTop=0;
 }
@@ -545,6 +556,7 @@ function applyVB(b){
   const r=svg.getBoundingClientRect();
   const k=r.width?b.w/r.width:1;
   layoutMarkers(k);
+  svg.classList.toggle('far',k>1.6);
   for(const id in durEls){const g=durEls[id];g.setAttribute('transform',`translate(${g._x},${g._y}) scale(${k})`);}
   regEls.forEach(e=>{e.setAttribute('font-size',(+e.dataset.fs)*Math.min(k,1.6));});
 }
@@ -734,9 +746,12 @@ document.getElementById('zout').addEventListener('click',()=>{const r=svg.getBou
 
 /* ---------- start ---------- */
 applyVB(tripBox());
+function overviewMobile(){pop.hidden=true;zoomTo(fitA(contentFor(stops.map(s=>s.id)),aspect()));}
+document.getElementById('popGrab').addEventListener('click',e=>{const f=pop.classList.toggle('full');e.currentTarget.setAttribute('aria-expanded',f?'true':'false');});
 renderTrip();
+if(!wide())overviewMobile();
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{
-  if(state.kind==='trip')renderTrip();
+  if(state.kind==='trip'){if(!wide()&&pop.hidden)overviewMobile();else renderTrip();}
   else if(state.kind==='day')renderDay(state.id);
   else renderStop(state.id);
 },120);});
